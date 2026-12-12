@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBranch(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.activeFlag is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudOrder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.branchId is string && data.branchId.size() >= 1 && data.branchId.size() <= 80 &&
+             data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 80 &&
+             data.localOrderId is int && data.localOrderId >= 0 &&
+             data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 500 &&
+             data.totalLyd is int && data.totalLyd >= 0 && data.totalLyd <= 1000000 &&
+             data.paymentMethod in ['CASH', 'CARD', 'CREDIT', 'SPLIT'] &&
+             data.orderType in ['TAKEAWAY', 'DINE_IN', 'DELIVERY'] &&
+             data.kdsStatus in ['PENDING', 'PREPARING', 'READY', 'SERVED'] &&
+             data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudInventory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.branchId is string && data.branchId.size() >= 1 && data.branchId.size() <= 80 &&
+             data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 64 &&
+             data.arabicName is string && data.arabicName.size() >= 1 && data.arabicName.size() <= 80 &&
+             data.currentQuantity is number && data.currentQuantity >= 0 && data.currentQuantity <= 10000000 &&
+             data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 30 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudCustomer(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.debtBalanceLyd is number && data.debtBalanceLyd >= 0 && data.debtBalanceLyd <= 1000000 &&
+             data.loyaltyPoints is int && data.loyaltyPoints >= 0 && data.loyaltyPoints <= 10000000 &&
+             data.totalSpentLyd is int && data.totalSpentLyd >= 0 && data.totalSpentLyd <= 100000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/branches/{branchId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(branchId);
+      allow create: if isOwner(userId) && isValidId(branchId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'city', 'activeFlag', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'city', 'activeFlag', 'createdAt', 'updatedAt']) &&
+                       isValidBranch(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(branchId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBranch(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'city', 'activeFlag', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(branchId);
+    }
+
+    match /users/{userId}/cloud_orders/{orderId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(orderId);
+      allow create: if isOwner(userId) && isValidId(orderId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'branchId', 'branchName', 'localOrderId', 'itemsSummary',
+                         'totalLyd', 'paymentMethod', 'orderType', 'kdsStatus', 'staffName',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'branchId', 'branchName', 'localOrderId', 'itemsSummary',
+                         'totalLyd', 'paymentMethod', 'orderType', 'kdsStatus', 'staffName',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCloudOrder(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(orderId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCloudOrder(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['kdsStatus', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(orderId);
+    }
+
+    match /users/{userId}/cloud_inventory/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow create: if isOwner(userId) && isValidId(itemId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'branchId', 'itemKey', 'arabicName', 'currentQuantity',
+                         'unitLabel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'branchId', 'itemKey', 'arabicName', 'currentQuantity',
+                         'unitLabel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCloudInventory(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(itemId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCloudInventory(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['currentQuantity', 'arabicName', 'unitLabel', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/cloud_customers/{customerId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(customerId);
+      allow create: if isOwner(userId) && isValidId(customerId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'phone', 'debtBalanceLyd', 'loyaltyPoints',
+                         'totalSpentLyd', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'phone', 'debtBalanceLyd', 'loyaltyPoints',
+                         'totalSpentLyd', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCloudCustomer(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(customerId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCloudCustomer(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'debtBalanceLyd', 'loyaltyPoints', 'totalSpentLyd', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(customerId);
+    }
+  }
+}

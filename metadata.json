@@ -1,0 +1,6 @@
+{
+  "name": "كافيه المستقبل",
+  "description": "نظام كاشير وإدارة مقهى ذكي مستقبلي باللغة العربية مدعوم بالذكاء الاصطناعي المتعدد الوسائط",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

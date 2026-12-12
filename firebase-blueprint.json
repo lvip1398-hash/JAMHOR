@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "CafeBranch": {
+      "title": "CafeBranch",
+      "description": "Cafe branch profile synced across devices for an authenticated owner account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Arabic branch name"
+        },
+        "city": {
+          "type": "string",
+          "description": "Branch city or location"
+        },
+        "activeFlag": {
+          "type": "boolean",
+          "description": "Whether this branch is currently active"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "name", "city", "activeFlag", "createdAt", "updatedAt"]
+    },
+    "CloudOrderRecord": {
+      "title": "CloudOrderRecord",
+      "description": "Synced POS order record across cafe branches and devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "branchId": {
+          "type": "string",
+          "description": "Branch identifier"
+        },
+        "branchName": {
+          "type": "string",
+          "description": "Branch display name"
+        },
+        "localOrderId": {
+          "type": "integer",
+          "description": "Local Room order ID"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "description": "Summary of ordered drinks and modifiers"
+        },
+        "totalLyd": {
+          "type": "integer",
+          "description": "Total order amount in LYD"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["CASH", "CARD", "CREDIT", "SPLIT"],
+          "description": "Payment method used"
+        },
+        "orderType": {
+          "type": "string",
+          "enum": ["TAKEAWAY", "DINE_IN", "DELIVERY"],
+          "description": "Fulfillment channel"
+        },
+        "kdsStatus": {
+          "type": "string",
+          "enum": ["PENDING", "PREPARING", "READY", "SERVED"],
+          "description": "Kitchen display status"
+        },
+        "staffName": {
+          "type": "string",
+          "description": "Cashier or staff name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "branchId",
+        "branchName",
+        "localOrderId",
+        "itemsSummary",
+        "totalLyd",
+        "paymentMethod",
+        "orderType",
+        "kdsStatus",
+        "staffName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudInventorySnapshot": {
+      "title": "CloudInventorySnapshot",
+      "description": "Synced cafe stock levels per branch.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "branchId": {
+          "type": "string",
+          "description": "Branch identifier"
+        },
+        "itemKey": {
+          "type": "string",
+          "description": "Canonical inventory item key"
+        },
+        "arabicName": {
+          "type": "string",
+          "description": "Arabic item name"
+        },
+        "currentQuantity": {
+          "type": "number",
+          "description": "Current stock quantity in base unit"
+        },
+        "unitLabel": {
+          "type": "string",
+          "description": "Unit display label"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "branchId",
+        "itemKey",
+        "arabicName",
+        "currentQuantity",
+        "unitLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudCustomerProfile": {
+      "title": "CloudCustomerProfile",
+      "description": "Synced customer loyalty and credit summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer name"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer phone number"
+        },
+        "debtBalanceLyd": {
+          "type": "number",
+          "description": "Outstanding credit balance in LYD"
+        },
+        "loyaltyPoints": {
+          "type": "integer",
+          "description": "Accumulated loyalty points"
+        },
+        "totalSpentLyd": {
+          "type": "integer",
+          "description": "Lifetime spend in LYD"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "phone",
+        "debtBalanceLyd",
+        "loyaltyPoints",
+        "totalSpentLyd",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/CafeBranch" },
+      "description": "User-owned cafe branches for multi-branch cloud sync"
+    },
+    "/users/{userId}/cloud_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CloudOrderRecord" },
+      "description": "User-owned synced POS orders across devices"
+    },
+    "/users/{userId}/cloud_inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/CloudInventorySnapshot" },
+      "description": "User-owned synced inventory snapshots"
+    },
+    "/users/{userId}/cloud_customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CloudCustomerProfile" },
+      "description": "User-owned synced loyalty and credit customer profiles"
+    }
+  }
+}
